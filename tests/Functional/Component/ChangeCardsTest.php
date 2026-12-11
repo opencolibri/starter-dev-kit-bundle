@@ -62,6 +62,27 @@ final class ChangeCardsTest extends ComponentTestCase
         static::assertNull($crawler->filter('input[value="altcha"]')->attr('disabled'));
     }
 
+    public function testCheckingAPluginWantsTheOnesItRequiresAndLocksThem(): void
+    {
+        $plugins = [
+            ...$this->catalog['plugins'],
+            ['name' => 'pickup_point', 'description' => 'Pickup points', 'removable' => true, 'requires' => [], 'category' => null],
+            ['name' => 'mondial_relay', 'description' => 'Mondial Relay', 'removable' => true, 'requires' => ['pickup_point'], 'category' => null],
+        ];
+        $component = $this->createAdminLiveComponent('DevKit:PluginsPicker', ['state' => $this->state, 'plugins' => $plugins]);
+        $component->set('selected', ['refund', 'mondial_relay']);
+        $crawler = $component->render()->crawler();
+
+        static::assertNotNull($crawler->filter('input[value="pickup_point"]')->attr('checked'));
+        static::assertNotNull($crawler->filter('input[value="pickup_point"]')->attr('disabled'));
+        static::assertNull($crawler->filter('input[value="pickup_point"]')->attr('data-model'), 'The live model would uncheck it.');
+        static::assertStringContainsString('required by mondial_relay', $crawler->text());
+        static::assertStringContainsString('Requires pickup_point, installed with it.', $crawler->text());
+
+        $wanted = json_decode((string) FakeCastorApi::calls('dev-kit:apply')[0]['payload']['manifest-json'], true, flags: \JSON_THROW_ON_ERROR);
+        static::assertSame(['refund', 'pickup_point', 'mondial_relay'], $wanted['plugins']);
+    }
+
     public function testCheckingAPluginShowsThePlanThenStartsIt(): void
     {
         $component = $this->createAdminLiveComponent('DevKit:PluginsPicker', ['state' => $this->state, 'plugins' => $this->catalog['plugins']]);

@@ -6,6 +6,7 @@
 {% set this_changed = this.hasChanges %}
 {% set this_to_install = this.toInstall %}
 {% set this_to_remove = this.toRemove %}
+{% set this_required_by = this.requiredBy %}
 {% set installed = this_installed %}
 {% set categorized = this_categories|length > 1 %}
 <div {{ attributes }}>
@@ -32,18 +33,21 @@
                             {% endif %}
                             <ul class="grid gap-3 @2xl:grid-cols-2">
                                 {% for plugin in group.items %}
-                                    {% set locked = plugin.name in installed and not plugin.removable %}
+                                    {# A plugin a checked one requires is checked and locked, out of the model: the live model would uncheck it. #}
+                                    {% set required_by = this_required_by[plugin.name] ?? [] %}
+                                    {% set locked = (plugin.name in installed and not plugin.removable) or required_by is not empty %}
                                     <li>
                                         <label class="flex h-full items-start gap-3 rounded-lg border p-3 text-sm has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5 {{ locked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-accent' }}">
-                                            <input type="checkbox" role="switch" name="plugins[]" value="{{ plugin.name }}" data-model="selected[]"{{ plugin.name in selected ? ' checked' }}{{ locked ? ' disabled' }} class="mt-0.5 size-4 shrink-0 rounded-[4px] border border-input accent-primary">
+                                            <input type="checkbox" role="switch" name="plugins[]" value="{{ plugin.name }}"{% if required_by is empty %} data-model="selected[]"{% endif %}{{ plugin.name in selected or required_by is not empty ? ' checked' }}{{ locked ? ' disabled' }} class="mt-0.5 size-4 shrink-0 rounded-[4px] border border-input accent-primary">
                                             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                                                 <span class="flex flex-wrap items-center gap-2 font-medium">
                                                     <code class="font-mono">{{ plugin.name }}</code>
                                                     {% if plugin.name in installed %}<twig:shadcn:Badge variant="secondary">{{ 'opencolibri_dev_kit.ui.installed'|trans }}</twig:shadcn:Badge>{% endif %}
-                                                    {% if locked %}<twig:shadcn:Badge variant="outline">{{ 'opencolibri_dev_kit.ui.not_removable'|trans }}</twig:shadcn:Badge>{% endif %}
+                                                    {% if required_by is not empty %}<twig:shadcn:Badge variant="outline">{{ 'opencolibri_dev_kit.ui.required_by'|trans({'%plugins%': required_by|join(', ')}) }}</twig:shadcn:Badge>{% elseif locked %}<twig:shadcn:Badge variant="outline">{{ 'opencolibri_dev_kit.ui.not_removable'|trans }}</twig:shadcn:Badge>{% endif %}
                                                     {% if plugin.license ?? null %}<twig:shadcn:Badge variant="outline" title="{{ 'opencolibri_dev_kit.ui.license'|trans }}">{{ plugin.license }}</twig:shadcn:Badge>{% endif %}
                                                 </span>
                                                 <span class="text-muted-foreground">{{ plugin.description }}</span>
+                                                {% if plugin.requires ?? [] %}<span class="text-muted-foreground">{{ 'opencolibri_dev_kit.ui.requires'|trans({'%plugins%': plugin.requires|join(', ')}) }}</span>{% endif %}
                                             </span>
                                         </label>
                                     </li>

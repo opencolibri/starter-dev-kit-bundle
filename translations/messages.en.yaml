@@ -127,6 +127,8 @@ opencolibri_dev_kit:
         products: 'Products'
         reload_catalog: 'Load it again'
         reload_catalog_help: 'Changes made to this dataset reach the shop once it is loaded again.'
+        required_by: 'required by %plugins%'
+        requires: 'Requires %plugins%, installed with it.'
         review_changes: 'Review'
         save: 'Save'
         search_datasets: 'Search the datasets'

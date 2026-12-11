@@ -12,7 +12,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * The plugins of opencolibri/starter-plugins, grouped and filtered by category, searched as you type. Checked ones are installed together, in one run
- * of Composer, migrations and asset build; unchecked installed ones are removed, when they have a remover. The
+ * of Composer, migrations and asset build, with the plugins they require; unchecked installed ones are removed, when
+ * they have a remover and no checked plugin requires them. The
  * sidebar lists what changes and applies it.
  */
 #[AsLiveComponent]
@@ -22,7 +23,7 @@ final class PluginsPicker
     use FiltersByCategoryTrait;
     use PlansChangeTrait;
 
-    /** @var list<array<string, mixed>> the plugins of dev-kit:catalog: name, description, license, removable, category */
+    /** @var list<array<string, mixed>> the plugins of dev-kit:catalog: name, description, license, removable, requires, category */
     #[LiveProp]
     public array $plugins = [];
 
@@ -59,19 +60,63 @@ final class PluginsPicker
     }
 
     /**
-     * @return list<string> the checked plugins that are not installed, in the order of the catalog
+     * @return list<string> the checked plugins and the plugins they require (the "requires" of dev-kit:catalog),
+     *                      unchecked or not: those are installed first, and kept
      */
-    public function getToInstall(): array
+    public function getWantedPlugins(): array
     {
-        return array_values(array_diff(array_intersect(array_column($this->plugins, 'name'), $this->selected), $this->getInstalled()));
+        $requirements = array_column($this->plugins, 'requires', 'name');
+        $wanted = [];
+        $pending = array_values(array_filter($this->selected, \is_string(...)));
+
+        while ([] !== $pending) {
+            $plugin = array_shift($pending);
+
+            if (\in_array($plugin, $wanted, true)) {
+                continue;
+            }
+
+            $wanted[] = $plugin;
+            array_push($pending, ...array_values(array_filter((array) ($requirements[$plugin] ?? []), \is_string(...))));
+        }
+
+        return $wanted;
     }
 
     /**
-     * @return list<string> the installed plugins of the catalog that are unchecked
+     * @return list<string> the wanted plugins that are not installed, in the order of the catalog
+     */
+    public function getToInstall(): array
+    {
+        return array_values(array_diff(array_intersect(array_column($this->plugins, 'name'), $this->getWantedPlugins()), $this->getInstalled()));
+    }
+
+    /**
+     * @return list<string> the installed plugins of the catalog that are not wanted
      */
     public function getToRemove(): array
     {
-        return array_values(array_diff(array_intersect($this->getInstalled(), array_column($this->plugins, 'name')), $this->selected));
+        return array_values(array_diff(array_intersect($this->getInstalled(), array_column($this->plugins, 'name')), $this->getWantedPlugins()));
+    }
+
+    /**
+     * @return array<string, list<string>> the checked plugins that require each plugin, by plugin
+     */
+    public function getRequiredBy(): array
+    {
+        $requiredBy = [];
+
+        foreach ($this->plugins as $plugin) {
+            if (!\in_array($plugin['name'] ?? null, $this->selected, true)) {
+                continue;
+            }
+
+            foreach ((array) ($plugin['requires'] ?? []) as $requirement) {
+                $requiredBy[(string) $requirement][] = (string) $plugin['name'];
+            }
+        }
+
+        return $requiredBy;
     }
 
     /**
@@ -124,7 +169,7 @@ final class PluginsPicker
     protected function change(array $state): array
     {
         $known = array_column($this->plugins, 'name');
-        $state['plugins'] = array_values(array_intersect($known, $this->selected));
+        $state['plugins'] = array_values(array_intersect($known, $this->getWantedPlugins()));
 
         // Installed plugins the catalog does not know stay as they are.
         foreach ($this->getInstalled() as $plugin) {
