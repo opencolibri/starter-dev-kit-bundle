@@ -62,7 +62,7 @@ final class DatasetLoader
     public function reload(): void
     {
         if ($this->editable && $this->isLoaded()) {
-            $this->startRun('sylius:dataset:load', ['dataset' => $this->dataset]);
+            $this->startRun('sylius:dataset:load', ['dataset' => $this->dataset, 'channel' => 'WEB_STORE']);
         }
     }
 

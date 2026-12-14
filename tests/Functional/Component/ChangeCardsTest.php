@@ -225,7 +225,7 @@ final class ChangeCardsTest extends ComponentTestCase
         static::assertStringContainsString('Load it again', $component->render()->toString());
         $component->call('reload');
 
-        static::assertSame(['dataset' => 'my-catalog'], FakeCastorApi::calls('sylius:dataset:load')[0]['payload']);
+        static::assertSame(['dataset' => 'my-catalog', 'channel' => 'WEB_STORE'], FakeCastorApi::calls('sylius:dataset:load')[0]['payload']);
         static::assertSame('start', FakeCastorApi::calls('sylius:dataset:load')[0]['action']);
 
         // A ready-made dataset only loads through dev-kit:apply.
