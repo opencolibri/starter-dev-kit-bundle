@@ -6,18 +6,14 @@
 {% if dataset is defined %}
     {% set breadcrumbs = breadcrumbs|merge([{name: dataset.name, url: path('opencolibri_dev_kit_dataset_show', {slug: dataset.slug})}]) %}
 {% endif %}
-{% set context = {
-    form: form,
-    dataset: dataset|default(null),
-    submit: submit,
-    submit_icon: submit_icon|default('lucide:check'),
-    add_another: add_another|default(false),
-    image: image|default(null),
-    delete: delete|default(null),
-    page: {
-        title: title,
-        subheader: subheader|default(dataset is defined ? dataset.name : null),
-        icon: icon,
-        breadcrumbs: breadcrumbs|merge([{name: title}]),
-    },
+{% set dataset = dataset|default(null) %}
+{% set submit_icon = submit_icon|default('lucide:check') %}
+{% set add_another = add_another|default(false) %}
+{% set image = image|default(null) %}
+{% set delete = delete|default(null) %}
+{% set page = {
+    title: title,
+    subheader: subheader|default(dataset ? dataset.name : null),
+    icon: icon,
+    breadcrumbs: breadcrumbs|merge([{name: title}]),
 } %}

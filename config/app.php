@@ -13,9 +13,10 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
  * It imports the Sylius Shadcn Admin UI hooks first, so it is the only file to import. Hooks defined by the instance
  * after this import win: branding, extra hookables on a page, hookables disabled...
  *
- * Every page renders two hooks: its own ("opencolibri_dev_kit.history.index") and the common page layout
- * ("opencolibri_dev_kit.common.page": sidebar, navbar, flashes, header, run monitor). Child hooks are looked up
- * under both names, so a page only defines its title, actions and body.
+ * Every page extends "@SyliusAdminUi/layout.html.twig" (see templates/shared/layout.html.twig) and renders three hooks:
+ * its own ("opencolibri_dev_kit.history.index"), the common page ("opencolibri_dev_kit.common.page": body, run
+ * monitor, title with icon and subheader) and the admin layout ("sylius_admin.layout": sidebar, navbar, flashes,
+ * header, footer). Child hooks are looked up under the three names, so a page only defines its actions and body.
  */
 return static function (ContainerConfigurator $container): void {
     $container->import('@SyliusShadcnAdminUiBundle/config/app.php');
@@ -48,26 +49,18 @@ return static function (ContainerConfigurator $container): void {
             'opencolibri_dev_kit_summary' => ['template' => $views . '/dashboard/summary.html.twig', 'priority' => -10],
             'opencolibri_dev_kit_run_monitor' => [
                 'template' => $views . '/shared/run_monitor.html.twig',
-                'priority' => -100,
+                'priority' => -50, // above the footer of the layout (-100)
                 'configuration' => ['reload_route' => 'sylius_admin_ui_dashboard'],
             ],
         ],
 
-        // Common page layout.
-        'opencolibri_dev_kit.common.page' => [
-            'sidebar' => ['template' => $shadcn . '/sidebar.html.twig'],
-            'navbar' => ['template' => $shadcn . '/navbar.html.twig'],
-            'content' => ['template' => $shadcn . '/content.html.twig'],
-        ],
+        // Common page layout. The sidebar, navbar, breadcrumbs ("breadcrumbs" block), title block and footer come
+        // from the "sylius_admin.layout" hooks of the Shadcn Admin UI layout: only what differs is set here.
         'opencolibri_dev_kit.common.page.content' => [
             'header' => ['template' => $shadcn . '/content/header.html.twig', 'priority' => 200],
             'flashes' => ['template' => $shadcn . '/content/flashes.html.twig', 'priority' => 100],
             'body' => ['template' => $views . '/shared/body.html.twig', 'priority' => 0],
-            'run_monitor' => ['template' => $views . '/shared/run_monitor.html.twig', 'priority' => -100],
-        ],
-        'opencolibri_dev_kit.common.page.content.header' => [
-            'breadcrumbs' => ['template' => $views . '/shared/breadcrumbs.html.twig', 'priority' => 100],
-            'title_block' => ['template' => $shadcn . '/content/header/title_block.html.twig', 'priority' => 0],
+            'run_monitor' => ['template' => $views . '/shared/run_monitor.html.twig', 'priority' => -50],
         ],
         'opencolibri_dev_kit.common.page.content.header.title_block' => [
             'title' => ['template' => $views . '/shared/title.html.twig', 'priority' => 100],
